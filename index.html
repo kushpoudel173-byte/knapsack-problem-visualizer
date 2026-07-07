@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An interactive, high-fidelity visualizer for the 0/1 Knapsack problem using Dynamic Programming. Step through the algorithm, customize items, and see the DP table fill in real-time.">
+    <title>0/1 Knapsack Problem Visualizer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background glow elements -->
+    <div class="glow-bg glow-purple"></div>
+    <div class="glow-bg glow-blue"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-bag-shopping logo-icon"></i>
+                <div class="logo-text">
+                    <h1>Knapsack Solver</h1>
+                    <span>0/1 Dynamic Programming Visualizer</span>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge badge-complexity"><i class="fa-regular fa-clock"></i> O(N × W) Time</span>
+                <span class="badge badge-space"><i class="fa-regular fa-hard-drive"></i> O(N × W) Space</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Left Side: Controls and Items -->
+            <section class="panel-left">
+                <!-- Presets & Capacity Control -->
+                <div class="card glass-card">
+                    <h2 class="card-title"><i class="fa-solid fa-sliders text-gradient"></i> Configuration</h2>
+                    
+                    <div class="control-group">
+                        <label for="capacity-slider" class="control-label">
+                            <span>Knapsack Capacity (W)</span>
+                            <span id="capacity-value" class="value-highlight">10</span>
+                        </label>
+                        <input type="range" id="capacity-slider" min="1" max="20" value="10" class="slider">
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Quick Presets</label>
+                        <div class="preset-buttons">
+                            <button class="btn btn-secondary preset-btn active" data-preset="classic">Classic Example</button>
+                            <button class="btn btn-secondary preset-btn" data-preset="dense">Dense Values</button>
+                            <button class="btn btn-secondary preset-btn" data-preset="heavy">Heavy Items</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item Editor -->
+                <div class="card glass-card items-editor-card">
+                    <div class="card-header-action">
+                        <h2 class="card-title"><i class="fa-solid fa-list-check text-gradient"></i> Items List</h2>
+                        <button id="add-item-btn" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add Item</button>
+                    </div>
+
+                    <!-- Add/Edit Form (Collapsible/Modal-like inside card) -->
+                    <form id="item-form" class="item-form hidden">
+                        <h3>New Item Details</h3>
+                        <div class="form-inputs">
+                            <div class="input-field">
+                                <label for="item-name">Name</label>
+                                <input type="text" id="item-name" placeholder="Item A" maxlength="12" required>
+                            </div>
+                            <div class="input-field-group">
+                                <div class="input-field">
+                                    <label for="item-weight">Weight (w)</label>
+                                    <input type="number" id="item-weight" min="1" max="15" value="3" required>
+                                </div>
+                                <div class="input-field">
+                                    <label for="item-value">Value ($)</label>
+                                    <input type="number" id="item-value" min="1" max="100" value="15" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" id="form-cancel" class="btn btn-secondary btn-sm">Cancel</button>
+                            <button type="submit" id="form-save" class="btn btn-primary btn-sm">Save</button>
+                        </div>
+                    </form>
+
+                    <div class="items-list-container">
+                        <div class="items-table-header">
+                            <div>Item</div>
+                            <div>Weight</div>
+                            <div>Value</div>
+                            <div class="text-right">Action</div>
+                        </div>
+                        <div id="items-list" class="items-list">
+                            <!-- Items inserted dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Middle: Algorithm State and DP Table -->
+            <section class="panel-middle">
+                <!-- Simulation Player Controls -->
+                <div class="card glass-card simulation-controls">
+                    <div class="play-controls">
+                        <button id="btn-restart" class="btn btn-icon" title="Reset to Start"><i class="fa-solid fa-backward-fast"></i></button>
+                        <button id="btn-prev" class="btn btn-icon" title="Step Back"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button id="btn-play-pause" class="btn btn-play" title="Play/Pause"><i class="fa-solid fa-play"></i></button>
+                        <button id="btn-next" class="btn btn-icon" title="Step Forward"><i class="fa-solid fa-chevron-right"></i></button>
+                        <button id="btn-finish" class="btn btn-icon" title="Jump to End"><i class="fa-solid fa-forward-fast"></i></button>
+                    </div>
+                    
+                    <div class="speed-control">
+                        <label for="speed-slider"><i class="fa-solid fa-gauge-high"></i> Speed</label>
+                        <input type="range" id="speed-slider" min="100" max="2000" step="100" value="800" class="slider-sm">
+                    </div>
+                </div>
+
+                <!-- DP Table Card -->
+                <div class="card glass-card dp-table-card">
+                    <h2 class="card-title"><i class="fa-solid fa-table text-gradient"></i> Dynamic Programming Table</h2>
+                    
+                    <div class="dp-explanation-formula" id="formula-bar">
+                        <span class="formula-label">Current State:</span>
+                        <code id="formula-display">DP[i][w] = ?</code>
+                    </div>
+
+                    <div class="table-scroll-wrapper">
+                        <div id="dp-table-container" class="dp-table-container">
+                            <!-- Generated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Knapsack Bag and Results -->
+            <section class="panel-right">
+                <!-- Dashboard / Stats -->
+                <div class="card glass-card dashboard-card">
+                    <h2 class="card-title"><i class="fa-solid fa-chart-pie text-gradient"></i> Current Status</h2>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Total Value</span>
+                            <span id="stat-value" class="stat-val text-emerald">$0</span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Total Weight</span>
+                            <span id="stat-weight" class="stat-val text-blue">0 / 10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bag Visualization -->
+                <div class="card glass-card bag-visualizer-card">
+                    <h2 class="card-title"><i class="fa-solid fa-suitcase text-gradient"></i> Knapsack Bag</h2>
+                    
+                    <div class="bag-wrapper">
+                        <!-- Weight filling bar inside bag -->
+                        <div class="bag-container" id="bag-container">
+                            <div class="bag-fill" id="bag-fill"></div>
+                            <div class="bag-content" id="bag-content">
+                                <div class="empty-bag-text">Knapsack is Empty</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Console / Code Trace -->
+                <div class="card glass-card console-card">
+                    <h2 class="card-title"><i class="fa-solid fa-terminal text-gradient"></i> Algorithm Trace</h2>
+                    <div id="console-output" class="console-output">
+                        <div class="console-line system-line">System initialized. Click Play or Step Forward to start solving.</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Dynamic Programming Explanation Section -->
+        <footer class="app-theory card glass-card">
+            <h2 class="card-title"><i class="fa-solid fa-graduation-cap text-gradient"></i> Dynamic Programming Explained</h2>
+            <div class="theory-grid">
+                <div class="theory-column">
+                    <h3>The Problem</h3>
+                    <p>Given weights $w_i$ and values $v_i$ of $n$ items, put them in a knapsack of capacity $W$ to get the maximum total value, without exceeding the capacity. Since it is <strong>0/1</strong>, you cannot break items; you either take them (1) or leave them (0).</p>
+                </div>
+                <div class="theory-column">
+                    <h3>The Recurrence</h3>
+                    <p>For item $i$ and capacity $w$, our optimal value $DP[i][w]$ is:</p>
+                    <pre><code>if w<sub>i</sub> > w:
+  DP[i][w] = DP[i-1][w]
+else:
+  DP[i][w] = max(DP[i-1][w], DP[i-1][w - w<sub>i</sub>] + v<sub>i</sub>)</code></pre>
+                </div>
+                <div class="theory-column">
+                    <h3>The Traceback</h3>
+                    <p>To find the selected items, we start from $DP[n][W]$. If $DP[i][w] \neq DP[i-1][w]$, it means item $i$ was included. We add it to our selection and check $DP[i-1][w - w_i]$. Otherwise, we check $DP[i-1][w]$.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
